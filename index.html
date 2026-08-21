@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Hyperspace Ride</title>
+    <style>
+        :root {
+            --gold: #d4af37;
+            --dark-leather: #2a1b12;
+            --neon-blue: #00f3ff;
+            --neon-magenta: #ff00ff;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #000;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        #canvas-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* Start Screen Overlay */
+        #start-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, #1a0033 0%, #000000 100%);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            transition: opacity 2s ease-in-out;
+        }
+
+        #start-btn {
+            background: transparent;
+            border: 2px solid var(--neon-magenta);
+            color: var(--neon-magenta);
+            padding: 15px 40px;
+            font-size: 24px;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            cursor: pointer;
+            box-shadow: 0 0 20px var(--neon-magenta), inset 0 0 20px var(--neon-magenta);
+            transition: all 0.3s ease;
+            text-shadow: 0 0 10px var(--neon-magenta);
+            border-radius: 5px;
+            animation: pulse 2s infinite;
+        }
+
+        #start-btn:hover {
+            background: var(--neon-magenta);
+            color: #000;
+            box-shadow: 0 0 40px var(--neon-magenta), inset 0 0 40px var(--neon-magenta);
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 20px var(--neon-magenta), inset 0 0 20px var(--neon-magenta); }
+            50% { transform: scale(1.05); box-shadow: 0 0 30px var(--neon-magenta), inset 0 0 30px var(--neon-magenta); }
+            100% { transform: scale(1); box-shadow: 0 0 20px var(--neon-magenta), inset 0 0 20px var(--neon-magenta); }
+        }
+
+        /* Ornate Dashboard Overlay */
+        #dashboard {
+            position: absolute;
+            bottom: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 120%;
+            max-width: 1000px;
+            height: 35vh;
+            z-index: 10;
+            pointer-events: none;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            opacity: 0;
+            transition: opacity 3s ease-in-out 1s, bottom 3s ease-in-out 1s;
+        }
+
+        .dash-panel {
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(ellipse at top, rgba(42, 27, 18, 0.9) 0%, rgba(10, 5, 0, 1) 100%);
+            border-top-left-radius: 50% 100%;
+            border-top-right-radius: 50% 100%;
+            border-top: 5px solid var(--gold);
+            box-shadow: 0 -10px 50px rgba(0,0,0,0.8), inset 0 5px 15px rgba(212, 175, 55, 0.3);
+            position: relative;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding-bottom: 50px;
+            background-image: 
+                repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(212, 175, 55, 0.05) 10px, rgba(212, 175, 55, 0.05) 20px),
+                repeating-linear-gradient(-45deg, transparent, transparent 10px, rgba(212, 175, 55, 0.05) 10px, rgba(212, 175, 55, 0.05) 20px);
+        }
+
+        /* Dials */
+        .dial {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 4px solid var(--gold);
+            background: radial-gradient(circle at center, #111, #000);
+            box-shadow: 0 0 20px #000, inset 0 0 20px var(--neon-blue);
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .dial::before {
+            content: '';
+            position: absolute;
+            width: 90%;
+            height: 90%;
+            border-radius: 50%;
+            border: 2px dashed rgba(0, 243, 255, 0.5);
+            animation: spin 10s linear infinite;
+        }
+
+        .dial-needle {
+            width: 4px;
+            height: 50px;
+            background: var(--neon-magenta);
+            position: absolute;
+            bottom: 50%;
+            transform-origin: bottom center;
+            box-shadow: 0 0 10px var(--neon-magenta);
+            border-radius: 2px;
+            transform: rotate(-45deg);
+        }
+
+        /* Steering Wheel */
+        .steering-column {
+            width: 250px;
+            height: 250px;
+            position: relative;
+            margin-bottom: 30px;
+        }
+
+        .wheel-outer {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 15px solid var(--dark-leather);
+            box-shadow: 0 0 0 3px var(--gold), inset 0 0 0 3px var(--gold), 0 20px 30px rgba(0,0,0,0.8);
+            position: absolute;
+            top: 0;
+            left: 0;
+            box-sizing: border-box;
+            background: radial-gradient(circle at center, transparent 40%, rgba(212,175,55,0.1) 60%, transparent 70%);
+        }
+
+        .wheel-spoke {
+            position: absolute;
+            background: linear-gradient(90deg, #111, #444, #111);
+            border: 2px solid var(--gold);
+            top: 50%;
+            left: 50%;
+            transform-origin: center center;
+        }
+
+        .spoke-1 { width: 100%; height: 20px; transform: translate(-50%, -50%); }
+        .spoke-2 { width: 20px; height: 50%; top: 50%; left: 50%; transform: translate(-50%, 0); }
+
+        .wheel-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 60px;
+            height: 60px;
+            background: radial-gradient(circle at center, var(--neon-blue), #000);
+            border-radius: 50%;
+            border: 3px solid var(--gold);
+            box-shadow: 0 0 30px var(--neon-blue);
+            animation: pulse-glow 2s infinite;
+        }
+
+        @keyframes spin {
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 20px var(--neon-blue); }
+            50% { box-shadow: 0 0 40px var(--neon-blue), 0 0 10px #fff; }
+        }
+
+        @media (max-width: 768px) {
+            #dashboard { width: 150%; bottom: -20px; height: 25vh;}
+            .dial { width: 80px; height: 80px; }
+            .steering-column { width: 180px; height: 180px; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- Start Screen -->
+    <div id="start-screen">
+        <h1 style="text-shadow: 0 0 20px #fff; margin-bottom: 50px; text-align: center;">Ready to jump?</h1>
+        <button id="start-btn">Initiate Drive</button>
+    </div>
+
+    <!-- WebGL Container -->
+    <div id="canvas-container"></div>
+
+    <!-- Ornate Dashboard POV -->
+    <div id="dashboard">
+        <div class="dash-panel">
+            <div class="dial">
+                <div class="dial-needle" id="needle-left"></div>
+            </div>
+            
+            <div class="steering-column" id="steering-wheel">
+                <div class="wheel-outer"></div>
+                <div class="wheel-spoke spoke-1"></div>
+                <div class="wheel-spoke spoke-2"></div>
+                <div class="wheel-center"></div>
+            </div>
+            
+            <div class="dial">
+                <div class="dial-needle" id="needle-right"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Load Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        // --- AUDIO SYSTEM (Generative Synth Drone) ---
+        let audioCtx;
+        function initAudio() {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            
+            // Master out with fade in
+            const masterGain = audioCtx.createGain();
+            masterGain.gain.value = 0;
+            masterGain.gain.setTargetAtTime(0.4, audioCtx.currentTime, 4.0); // 4 sec fade
+            masterGain.connect(audioCtx.destination);
+
+            // Filter to make it sound "underwater/muffled" then opening up
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 100;
+            filter.frequency.setTargetAtTime(2000, audioCtx.currentTime, 10.0);
+            filter.connect(masterGain);
+
+            // Reverb/Delay effect
+            const delay = audioCtx.createDelay();
+            delay.delayTime.value = 0.75;
+            const feedback = audioCtx.createGain();
+            feedback.gain.value = 0.6;
+            delay.connect(feedback);
+            feedback.connect(delay);
+            filter.connect(delay);
+            delay.connect(masterGain);
+
+            // Base Drone (Sawtooth)
+            const osc1 = audioCtx.createOscillator();
+            osc1.type = 'sawtooth';
+            osc1.frequency.value = 55; // Low A
+            osc1.connect(filter);
+            osc1.start();
+
+            // Beating Drone (Sine, slightly detuned)
+            const osc2 = audioCtx.createOscillator();
+            osc2.type = 'square';
+            osc2.frequency.value = 54.8;
+            
+            const lpf2 = audioCtx.createBiquadFilter();
+            lpf2.type = 'lowpass';
+            lpf2.frequency.value = 300;
+            osc2.connect(lpf2);
+            lpf2.connect(filter);
+            osc2.start();
+
+            // High harmonic shimmer
+            const osc3 = audioCtx.createOscillator();
+            osc3.type = 'sine';
+            osc3.frequency.value = 330; // E
+            const osc3Gain = audioCtx.createGain();
+            osc3Gain.gain.value = 0.1;
+            
+            // LFO for shimmer
+            const lfo = audioCtx.createOscillator();
+            lfo.type = 'sine';
+            lfo.frequency.value = 0.2;
+            const lfoGain = audioCtx.createGain();
+            lfoGain.gain.value = 50;
+            lfo.connect(lfoGain);
+            lfoGain.connect(osc3.frequency);
+            
+            osc3.connect(osc3Gain);
+            osc3Gain.connect(filter);
+            osc3.start();
+            lfo.start();
+        }
+
+        // --- THREE.JS HYPERSPACE SCENE ---
+        let scene, camera, renderer, tunnelMesh, particleSystem;
+        let progress = 0;
+        const SPEED = 0.001; 
+        const curvePoints = [];
+
+        function initThreeJS() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x000000, 0.015);
+
+            camera = new THREE.PerspectiveCamera(90, window.innerWidth / window.innerHeight, 0.1, 1000);
+            
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            container.appendChild(renderer.domElement);
+
+            // 1. Generate an intricate twisting path (Trefoil knot variant)
+            for (let i = 0; i < 300; i++) {
+                const t = (i / 300) * Math.PI * 2;
+                const x = Math.sin(t * 3) * 60;
+                const y = Math.cos(t * 4) * 60;
+                const z = Math.sin(t * 5) * 60;
+                curvePoints.push(new THREE.Vector3(x, y, z));
+            }
+            const curve = new THREE.CatmullRomCurve3(curvePoints);
+            curve.closed = true;
+
+            // 2. Create the Tunnel Geometry
+            const tubeGeom = new THREE.TubeGeometry(curve, 400, 15, 32, true);
+
+            // 3. The Psychedelic Shader Material (The "DMT" texture)
+            const shaderMaterial = new THREE.ShaderMaterial({
+                uniforms: {
+                    time: { value: 0.0 },
+                    color1: { value: new THREE.Color(0x00f3ff) }, // Cyan
+                    color2: { value: new THREE.Color(0xff00ff) }, // Magenta
+                    color3: { value: new THREE.Color(0x33ff00) }  // Lime Green
+                },
+                vertexShader: `
+                    varying vec2 vUv;
+                    void main() {
+                        vUv = uv;
+                        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                    }
+                `,
+                fragmentShader: `
+                    uniform float time;
+                    uniform vec3 color1;
+                    uniform vec3 color2;
+                    uniform vec3 color3;
+                    varying vec2 vUv;
+                    
+                    // Simple random/noise function
+                    float hash(vec2 p) {
+                        return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+                    }
+
+                    void main() {
+                        // UV coordinates mapped for the tube
+                        // vUv.x is along the tube, vUv.y is around it
+                        vec2 uv = vUv * vec2(100.0, 10.0);
+                        
+                        // Illusion of forward movement via UV shifting
+                        uv.x -= time * 4.0;
+                        
+                        // Create a grid of cells
+                        vec2 f = fract(uv) - 0.5;
+                        vec2 id = floor(uv);
+                        
+                        float dist = length(f);
+                        
+                        // Mandala/Eye repeating pattern inside cells
+                        float eye = smoothstep(0.4, 0.35, dist) - smoothstep(0.2, 0.15, dist);
+                        float pupil = smoothstep(0.1, 0.05, length(f - vec2(0.0, sin(time * 2.0 + id.x) * 0.1)));
+                        
+                        // Generative flowing background wave
+                        float wave = sin(vUv.x * 20.0 + time) * cos(vUv.y * 10.0 + time);
+                        
+                        // Color palette mixing based on position and time
+                        vec3 baseCol = mix(color1, color2, sin(id.x * 0.1 + time) * 0.5 + 0.5);
+                        baseCol = mix(baseCol, color3, wave * 0.5 + 0.5);
+                        
+                        // Geometric grid lines
+                        float grid = max(smoothstep(0.48, 0.5, abs(f.x)), smoothstep(0.48, 0.5, abs(f.y)));
+                        
+                        // Combine elements
+                        vec3 finalColor = baseCol * eye; // Outer rings
+                        finalColor += color3 * pupil * 2.0; // Glowing pupil
+                        finalColor += baseCol * grid * 0.5; // Web/Grid
+                        finalColor += baseCol * (0.05 / (dist + 0.01)); // Ambient glow
+                        
+                        // Pulse overall brightness
+                        float pulse = sin(time * 3.0 + vUv.x * 50.0) * 0.2 + 0.8;
+                        
+                        gl_FragColor = vec4(finalColor * pulse, 1.0);
+                    }
+                `,
+                side: THREE.BackSide,
+                wireframe: false
+            });
+
+            tunnelMesh = new THREE.Mesh(tubeGeom, shaderMaterial);
+            scene.add(tunnelMesh);
+
+            // 4. Add floating particles (stars/orbs) inside the tunnel
+            const particleCount = 2000;
+            const particleGeom = new THREE.BufferGeometry();
+            const particlePos = new Float32Array(particleCount * 3);
+            
+            for(let i=0; i<particleCount; i++) {
+                // Scatter them roughly along the curve
+                const t = Math.random();
+                const point = curve.getPointAt(t);
+                
+                // Offset from center of tube randomly
+                const angle = Math.random() * Math.PI * 2;
+                const radius = Math.random() * 12; // slightly less than tube radius (15)
+                
+                // Very basic displacement (not perfect mathematically to normal, but works visually)
+                particlePos[i*3] = point.x + Math.cos(angle) * radius;
+                particlePos[i*3+1] = point.y + Math.sin(angle) * radius;
+                particlePos[i*3+2] = point.z + (Math.random() - 0.5) * radius;
+            }
+            
+            particleGeom.setAttribute('position', new THREE.BufferAttribute(particlePos, 3));
+            
+            // Create a custom particle material for glowing orbs
+            const canvas = document.createElement('canvas');
+            canvas.width = 32; canvas.height = 32;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+            grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+            grad.addColorStop(0.2, 'rgba(0, 243, 255, 0.8)');
+            grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0,0,32,32);
+            
+            const particleTexture = new THREE.CanvasTexture(canvas);
+            
+            const particleMat = new THREE.PointsMaterial({
+                size: 1.5,
+                map: particleTexture,
+                transparent: true,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+
+            particleSystem = new THREE.Points(particleGeom, particleMat);
+            scene.add(particleSystem);
+
+            // Handle Resize
+            window.addEventListener('resize', onWindowResize, false);
+            
+            // Start Loop
+            animate();
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // Animation Loop
+        const clock = new THREE.Clock();
+        const wheelEl = document.getElementById('steering-wheel');
+        const needleL = document.getElementById('needle-left');
+        const needleR = document.getElementById('needle-right');
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const delta = clock.getDelta();
+            const elapsed = clock.getElapsedTime();
+
+            // 1. Update Shader Time
+            if (tunnelMesh) {
+                tunnelMesh.material.uniforms.time.value = elapsed;
+            }
+
+            // 2. Move Camera along path
+            progress += SPEED;
+            if (progress >= 1) progress -= 1; // Loop
+
+            // Get current and next point for looking
+            const curve = tunnelMesh.geometry.parameters.path;
+            const pos = curve.getPointAt(progress);
+            const lookPos = curve.getPointAt((progress + 0.01) % 1);
+            
+            camera.position.copy(pos);
+            camera.lookAt(lookPos);
+
+            // 3. Add dynamic banking (roll) to the camera based on curvature
+            // We approximate turning by looking at the derivative
+            const tangent = curve.getTangentAt(progress);
+            const normal = new THREE.Vector3(0, 1, 0); // Up vector
+            // Create a Frenet-Serret frame approximation
+            const axis = new THREE.Vector3().crossVectors(normal, tangent).normalize();
+            // camera.up.copy(normal).applyAxisAngle(tangent, Math.sin(elapsed) * 0.5); // Optional: add tilt
+            
+            // 4. Animate Dashboard Elements based on movement
+            // Simulate steering wheel turning based on the tangent X direction
+            if(wheelEl) {
+                const turnAngle = tangent.x * 45 + Math.sin(elapsed * 2) * 5; // Base turn + vibration
+                wheelEl.style.transform = `rotate(${turnAngle}deg)`;
+            }
+            
+            // Jitter needles for speed effect
+            if(needleL && needleR) {
+                const jitter = (Math.random() - 0.5) * 20;
+                needleL.style.transform = `rotate(${45 + jitter}deg)`;
+                needleR.style.transform = `rotate(${45 - jitter}deg)`;
+            }
+
+            // 5. Spin particle system slightly
+            if(particleSystem) {
+                particleSystem.rotation.y = elapsed * 0.1;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // --- INTERACTION ---
+        document.getElementById('start-btn').addEventListener('click', () => {
+            // Hide start screen
+            const overlay = document.getElementById('start-screen');
+            overlay.style.opacity = '0';
+            setTimeout(() => { overlay.style.display = 'none'; }, 2000);
+
+            // Show dashboard
+            const dash = document.getElementById('dashboard');
+            dash.style.opacity = '1';
+            dash.style.bottom = '0';
+
+            // Init Audio & 3D
+            initAudio();
+            initThreeJS();
+        });
+
+    </script>
+</body>
+</html>
